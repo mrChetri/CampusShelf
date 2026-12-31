@@ -1,67 +1,130 @@
-# Matt Pocock Skills — Antigravity CLI Project Starter
+# CampusShelf
 
-This is a small, reusable folder based on Matt Pocock's original **Skills for Real Engineers** repository.
+**Give textbooks a second life. Help students access the books they need.**
 
-The active skills keep Matt Pocock's original command names and engineering approach. There are no `jg-` aliases and no extra JARVIS workflow skills.
+CampusShelf is a donation-first book-sharing platform designed for college communities, starting with the idea of a small campus pilot in Tezpur, Assam. Rather than leaving textbooks unused after a semester, students can list them, find books from peers and arrange a campus handover.
 
-## What's included
+> **Project status:** In-development portfolio prototype. CampusShelf is not yet a live, production-ready service.
 
-- **20 engineering skills** from the original `skills/engineering/` category.
-- **7 productivity skills** from the original `skills/productivity/` category.
-- Original skill names and the supporting files each skill needs.
-- The original MIT `LICENSE` and an attribution note.
-- A short `AGENTS.md` with optional personal defaults for TypeScript/Node work, feature-first backend organization, function-first code, simple UI, testing and approval before consequential actions.
+## The problem
 
-The 8 upstream `in-progress` skills and 4 `misc` skills are intentionally not included in this lean build-focused starter. The original repo's Git history, release workflows, Claude plugin package, documentation article copies, changesets and maintainer scripts are also omitted. They are not needed to use these skills in a project.
+Students often have textbooks they no longer need, while others struggle to find affordable course materials. Informal WhatsApp groups and word of mouth make availability, requests and handovers difficult to track.
 
-## Put this folder into a new project
+CampusShelf organizes that process into a single workflow:
 
-1. Extract this ZIP.
-2. Copy the `.agents` folder from this starter into the **root of your application project**. If the project already has `.agents`, merge the `skills` folder; do not delete existing customizations.
-3. Optionally copy this starter's `AGENTS.md` into the project root. If the project already has an `AGENTS.md`, merge the personal-defaults section instead of overwriting your existing instructions.
-4. Open a terminal in the project root and run `agy`.
-5. In an already-running CLI session, run `/skills reload` after adding the skills. A new session also discovers them.
-6. Run `/setup-matt-pocock-skills` once in that project to configure the issue tracker and domain-document locations used by the engineering workflow.
+**Discover a book → Request it → Donor reviews the request → Arrange a handover → Confirm receipt**
 
-Antigravity CLI discovers workspace skills from `.agents/skills/<skill-folder>/SKILL.md`. Each skill becomes a slash command using its original name, for example `/grill-with-docs`, `/to-spec`, `/to-tickets`, `/implement`, `/tdd`, and `/code-review`.
+The platform prioritizes donations over sales. A donation is counted as complete only after its handover is confirmed, rather than when a listing is created.
 
-## Install Antigravity CLI (Windows PowerShell)
+## Features
 
-If `agy` is not installed yet, use Google's official installer:
+The repository contains prototype implementations of:
 
-```powershell
-irm https://antigravity.google/cli/install.ps1 | iex
-agy --version
+- **Campus onboarding:** campus directory, student profiles and invite-code membership.
+- **Book discovery and listings:** browse and search books, create donation listings and manage availability.
+- **Request management:** submit and cancel requests, review incoming requests, and prevent invalid or duplicate active requests.
+- **Handover workflow:** donor/recipient confirmation, request state transitions and dispute handling.
+- **Community features:** notifications, donation history, campus impact, reports and moderation.
+- **Book-sharing extensions:** partner directory, campaign needs, semester book drives and peer exchanges.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    U[Student browser] --> W[React / Vite web app]
+    W -->|REST API| A[Express API]
+    W -. Shared types .-> C[Zod contracts]
+    A -. Shared validation .-> C
+    A --> S[Feature modules & domain logic]
+    S --> D[Prototype data stores]
+    S -. Planned persistent integration .-> P[Prisma / PostgreSQL]
 ```
 
-Then open your project folder in the terminal and run:
+The monorepo separates the frontend, API and shared data contracts to keep feature boundaries clear and reduce mismatches between client and server.
 
-```powershell
-agy
+| Layer | Technology |
+| --- | --- |
+| Frontend | React, TypeScript, Vite, Tailwind CSS |
+| Backend | Node.js, Express, TypeScript, REST |
+| Shared contracts | Zod schemas and TypeScript types |
+| Planned persistence and identity | Prisma schema, PostgreSQL / Supabase |
+| Testing | Vitest, Supertest, React Testing Library |
+| Workspace & CI | pnpm workspaces, GitHub Actions |
+
+## Repository structure
+
+```text
+apps/
+  api/                Express API, feature modules, tests and Prisma schema
+  web/                React frontend, components and tests
+packages/
+  contracts/          Shared Zod schemas and TypeScript types
+docs/
+  product/prd.md      Product requirements and technical blueprint
+.github/workflows/    CI checks
 ```
 
-For macOS/Linux, Google's official command is:
+## Getting started locally
+
+Prerequisites: Node.js 22 and pnpm 9 (matching the CI configuration).
 
 ```bash
-curl -fsSL https://antigravity.google/cli/install.sh | bash
-agy --version
+git clone https://github.com/mrChetri/CampusShelf.git
+cd CampusShelf
+pnpm install
 ```
 
-## What was adjusted for Antigravity
+Start the API:
 
-The skill content and workflow remain based on Matt Pocock's source. Only a few compatibility and personal-preference changes were made:
+```bash
+pnpm --filter @campusshelf/api dev
+```
 
-1. The 27 selected skill folders were placed in Antigravity's workspace location: `.agents/skills/`.
-2. Claude/Codex-specific `agents/openai.yaml` UI metadata was removed. It is not needed for Antigravity's standard workspace skills.
-3. Frontmatter was normalized to Antigravity's documented `name` and `description` fields. Claude-only `disable-model-invocation` and `argument-hint` fields were removed. Skills that were marked user-invoked in the source have that intent noted in their descriptions. Antigravity may still autonomously select a skill based on its description; this is not a hard platform-level lock.
-4. References to Claude's `Skill` tool were replaced with instructions to read and follow the corresponding local `.agents/skills/<name>/SKILL.md` file. The underlying skill methods are retained.
-5. The setup skill now uses `AGENTS.md` rather than preferring `CLAUDE.md`.
-6. `/implement` no longer commits automatically. Your personal defaults ask before commits, pushes, merges, deployments, destructive actions and external tracker writes.
+In a separate terminal:
 
-No new skills were authored and no skill commands were renamed.
+```bash
+pnpm --filter @campusshelf/web dev
+```
 
-## Source and updates
+By default, the API runs on `http://localhost:4000` and Vite serves the web app on `http://localhost:5173`. The API has a health endpoint at `/api/health`. The environment template is [`.env.example`](.env.example); use local development values and never commit real secrets.
 
-Upstream source: https://github.com/mattpocock/skills
+The current Vite configuration does not include an API proxy. Use a local proxy or equivalent development configuration when exercising browser-to-API integration. The project still contains local/demo data and development authentication flows.
 
-This is a local adaptation of the source archive supplied by the user. To pick up future upstream improvements, compare updated upstream skill folders with your local copies rather than blindly replacing customized files.
+### Quality checks
+
+Run from the workspace root:
+
+```bash
+pnpm type-check
+pnpm test
+pnpm build
+```
+
+The repository includes unit, API integration and frontend component tests. See [GitHub Actions](https://github.com/mrChetri/CampusShelf/actions) for current CI results rather than assuming a passing build.
+
+## Engineering decisions
+
+- **Feature-first API modules:** requests, listings, campus onboarding and handovers are separated by domain.
+- **Shared contracts:** request and response shapes are expressed in Zod and shared across frontend and backend.
+- **Explicit business rules:** for example, users must belong to the relevant campus and cannot request their own listing or create duplicate active requests.
+- **Workflow over CRUD:** requests and handovers have meaningful state transitions instead of treating a donation as only a database record.
+
+For a concrete implementation example, see [PR #5 — donated-book request flow](https://github.com/mrChetri/CampusShelf/pull/5).
+
+## Roadmap
+
+Before a real campus pilot:
+
+- Complete verified authentication, authorization and production-safe session handling.
+- Replace prototype stores with persistent PostgreSQL-backed data and migrations.
+- Resolve outstanding CI and local integration issues.
+- Add end-to-end tests for donation, request and handover flows.
+- Conduct a small, consent-based student pilot and document actual results.
+
+CampusShelf's [product requirements document](docs/product/prd.md) describes the original product vision and planned scope.
+
+## Author & license
+
+Built by [Gopal Chetri](https://github.com/mrChetri), BCA student at Darrang College.
+
+See [LICENSE](LICENSE) and [ATTRIBUTION.md](ATTRIBUTION.md) for licensing and upstream development-tool attribution.
